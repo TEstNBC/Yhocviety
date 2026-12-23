@@ -18,7 +18,7 @@ Làm theo đúng thứ tự 3 phần. Phần A và B xong rồi mới sang C.
 4. Mở file `apps-script/Code.gs` trong repo này, chép toàn bộ, dán vào `Code.gs`. Bấm biểu tượng đĩa **Lưu (Save project)**.
 5. Ở thanh trên cùng, ô chọn hàm: chọn **`caiDat`**, bấm **Chạy (Run)**.
    - Lần đầu Google hỏi quyền: bấm **Xem lại quyền (Review permissions)** → chọn mail chung → **Nâng cao (Advanced)** → **Đi tới ... (không an toàn)** → **Cho phép (Allow)**. Đây là script của chính bạn nên bình thường.
-   - Xong, quay lại Sheet sẽ thấy 2 tab `DangKy` và `TongHop`.
+   - Xong, quay lại Sheet sẽ thấy các tab `DangKy` (dữ liệu gốc), `TongHop`, `LichKham`, `BaoCao`. Tải lại trang Sheet (F5) sẽ thấy thêm menu **Việt Y** ở thanh menu.
 6. Bấm **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)**.
    - Bấm biểu tượng bánh răng cạnh "Chọn loại" → chọn **Ứng dụng web (Web app)**.
    - **Thực thi với tư cách (Execute as):** `Tôi (Me)`.
@@ -28,6 +28,22 @@ Làm theo đúng thứ tự 3 phần. Phần A và B xong rồi mới sang C.
 8. Kiểm tra: dán URL đó vào trình duyệt, thấy `{"ok":true,"dichVu":"Dang ky Viet Y",...}` là đúng.
 
 > Sau này sửa Code.gs: phải **Triển khai → Quản lý bản triển khai → biểu tượng bút → Phiên bản: Mới → Triển khai**. Nếu không, web vẫn chạy code cũ. URL giữ nguyên.
+
+## A2. Cách nhân viên dùng Sheet (khớp sơ đồ hệ thống)
+
+| Việc trong sơ đồ | Làm ở đâu |
+|---|---|
+| Khách tự đăng ký (QR, brochure, slide, Facebook, Zalo) | Tự chảy vào tab `DangKy`, có mã VY-xxxx, đã lọc trùng theo SĐT + năm sinh |
+| Khách điền phiếu giấy / đăng ký trực tiếp | Nhân viên mở Sheet → menu **Việt Y → Nhập đăng ký** → điền ở khung bên phải → **Lưu đăng ký**. Cũng được lọc trùng và đánh mã, cột Nguồn ghi `phieu-giay` hoặc `quay`, cột Ghi chú ghi người nhập |
+| Xác nhận đăng ký | Tab `DangKy`, cột **Trạng thái** (chọn trong danh sách). Nhân viên gọi khách rồi đổi trạng thái |
+| Quản lý lịch khám | Nhập ngày giờ hẹn vào cột **Lịch hẹn** của `DangKy`. Tab `LichKham` tự liệt kê khách có hẹn, xếp theo ngày |
+| Báo cáo tuyển sinh | Tab `BaoCao` (phễu đăng ký → hẹn khám → đã khám → vào học, đăng ký 14 ngày gần nhất, theo nơi, theo nguồn) và `TongHop` |
+| Theo dõi trạng thái học viên | Cột **Trạng thái** trong `DangKy`: Mới đăng ký → Đã gọi, chưa nghe máy → Đã hẹn khám → Đã khám → Đã vào học / Không tham gia |
+
+- Nhân viên nhập liệu cần được **mời vào Sheet với quyền Người chỉnh sửa (Editor)**. Người không được mời thì không mở được form nhập, và không có mật khẩu nào nằm trong code hay repo.
+- Lần đầu nhân viên bấm menu **Việt Y**, Google sẽ hỏi cấp quyền một lần (làm như bước A5).
+- Chỉ nhập/sửa trong tab `DangKy`. Các tab `TongHop`, `LichKham`, `BaoCao` là công thức, đừng gõ đè.
+- Nếu menu **Việt Y** không hiện: vào Apps Script chạy hàm `onOpen` một lần, hoặc F5 trang Sheet.
 
 ## B. Gắn link vào giao diện
 
@@ -69,6 +85,7 @@ Sửa nội dung file `CNAME` (1 dòng) và cột **Host** ở bước C2 cho kh
 |---|---|---|
 | Gửi xong báo "Đây là bản xem thử" | `API_URL` còn trống | Làm bước B1 |
 | "Chưa gửi được" | Apps Script chưa Deploy "Anyone", hoặc sửa code mà chưa tạo phiên bản mới | Xem bước A6 và ghi chú dưới A8 |
+| Nhập đăng ký báo "Thông tin chưa đủ" | Chưa tick ô khách đã đồng ý, hoặc SĐT không đủ 10 số | Kiểm tra lại và tick ô đồng ý |
 | Trang báo "Chưa chạy hàm caiDat" | Bỏ qua bước A5 | Chạy `caiDat` |
 | GitHub báo DNS chưa đúng | CNAME sai hoặc chưa kịp cập nhật | Kiểm tra Host/Data ở C2, chờ thêm |
 | Mất mail sau khi sửa DNS | Lỡ sửa MX/TXT | Khôi phục đúng các bản ghi MX/TXT cũ của Google Workspace |

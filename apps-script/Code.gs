@@ -52,7 +52,9 @@ function caiDat() {
     t.setColumnWidth(1, 340);
     SpreadsheetApp.flush();
   }
+  taoBaoCao_(ss);
   ss.setSpreadsheetLocale('vi_VN');
+  onOpen();
 }
 
 function dinhDang_(s, n) {
@@ -113,11 +115,115 @@ function dangKy(o) {
     var ma = 'VY-' + ('000' + so).slice(-4), luc = new Date();
     s.getRange(n + 2, 5).setNumberFormat('@');
     s.getRange(n + 2, 1, 1, COT.length).setValues([[ma, luc, ten, nam, sdt, o.tt, o.noi, nguon, luc,
-      sach_(o.dongY, 600), TRANG_THAI[0], '', '', '']]);
+      sach_(o.dongY, 600), TRANG_THAI[0], '', '', sach_(o.ghi, 200)]]);
     SpreadsheetApp.flush();
     p.setProperty('SO', String(so));
     return { ok: true, ma: ma };
   } finally { khoa.releaseLock(); }
+}
+
+/* ===================== NHÂN VIÊN NHẬP LIỆU (phiếu giấy, đăng ký trực tiếp) =====================
+ * Chỉ mở được từ bên trong Google Sheet, nên chỉ người đã được mời vào Sheet mới nhập được.
+ * Không có mật khẩu nào nằm trong code hay trong repo.
+ * Dữ liệu đi qua cùng hàm dangKy nên cũng được lọc trùng và đánh mã VY-xxxx như khách tự đăng ký. */
+
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi().createMenu('Việt Y')
+      .addItem('Nhập đăng ký (phiếu giấy / trực tiếp)', 'moFormNhap')
+      .addToUi();
+  } catch (e) { /* chạy ngoài Sheet thì bỏ qua */ }
+}
+
+function moFormNhap() {
+  var opt = function (a) { return a.map(function (x) { return '<option>' + x + '</option>'; }).join(''); };
+  var html =
+    '<style>body{font:15px Arial,sans-serif;margin:14px}label{display:block;margin-top:10px;font-weight:bold}' +
+    'input,select{width:100%;padding:8px;font-size:15px;box-sizing:border-box}button{margin-top:16px;padding:10px 16px;font-size:16px}' +
+    '#kq{margin-top:12px;font-weight:bold}.er{color:#A32A1C}.ok{color:#0B4F38}</style>' +
+    '<label>Họ và tên</label><input id="ten" maxlength="80">' +
+    '<label>Năm sinh</label><input id="nam" maxlength="4" inputmode="numeric">' +
+    '<label>Số điện thoại</label><input id="sdt" maxlength="16">' +
+    '<label>Tình trạng bệnh lý</label><select id="tt"><option value="">Chọn</option>' + opt(TINH_TRANG) + '</select>' +
+    '<label>Nơi sàng lọc</label><select id="noi"><option value="">Chọn</option>' + opt(NOI) + '</select>' +
+    '<label>Khách đăng ký bằng cách nào</label><select id="ng"><option value="phieu-giay">Phiếu giấy</option><option value="quay">Đăng ký trực tiếp</option></select>' +
+    '<label><input type="checkbox" id="dy" style="width:auto"> Khách đã đồng ý cung cấp thông tin (có chữ ký trên phiếu hoặc đồng ý trực tiếp)</label>' +
+    '<button id="b" onclick="g()">Lưu đăng ký</button><div id="kq"></div>' +
+    '<script>function $(i){return document.getElementById(i)}' +
+    'function g(){var o={ten:$("ten").value,nam:$("nam").value,sdt:$("sdt").value,tt:$("tt").value,noi:$("noi").value,nguon:$("ng").value,dongY:$("dy").checked};' +
+    '$("b").disabled=true;$("kq").className="";$("kq").textContent="Đang lưu…";' +
+    'google.script.run.withSuccessHandler(function(r){$("b").disabled=false;$("kq").className=r.ok?"ok":"er";' +
+    '$("kq").textContent=r.ok?(r.trung?"Khách này đã đăng ký trước đó. Mã: ":"Đã lưu. Mã: ")+r.ma:r.loi;' +
+    'if(r.ok&&!r.trung){["ten","nam","sdt"].forEach(function(i){$(i).value=""});$("tt").value="";$("dy").checked=false;$("ten").focus()}})' +
+    '.withFailureHandler(function(e){$("b").disabled=false;$("kq").className="er";$("kq").textContent="Lỗi: "+e.message}).nhapNhanVien(o)}</script>';
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(html).setTitle('Nhập đăng ký Việt Y'));
+}
+
+/** Được gọi từ form nhập liệu trong Sheet. Chuẩn hóa dữ liệu giống form web rồi dùng chung dangKy. */
+function nhapNhanVien(o) {
+  o = o || {};
+  var sdt = String(o.sdt || '').replace(/\D/g, '');
+  if (sdt.indexOf('84') === 0 && sdt.length === 11) sdt = '0' + sdt.slice(2);
+  var ai = '';
+  try { ai = Session.getActiveUser().getEmail(); } catch (e) {}
+  return dangKy({
+    ten: o.ten, nam: o.nam, sdt: sdt, tt: o.tt, noi: o.noi,
+    nguon: o.nguon === 'quay' ? 'quay' : 'phieu-giay',
+    dongY: o.dongY ? 'Nhân viên xác nhận khách đã đồng ý khi nhập từ ' + (o.nguon === 'quay' ? 'đăng ký trực tiếp' : 'phiếu giấy') : '',
+    ghi: 'Nhập bởi nhân viên' + (ai ? ': ' + ai : '')
+  });
+}
+
+/* ===================== LỊCH KHÁM + BÁO CÁO TUYỂN SINH (tự cập nhật bằng công thức) ===================== */
+
+function taoBaoCao_(ss) {
+  ['LichKham', 'BaoCao'].forEach(function (n) { var x = ss.getSheetByName(n); if (x) ss.deleteSheet(x); });
+
+  // Lịch khám: mọi khách đã có ngày hẹn, xếp theo ngày. Nhập ngày giờ hẹn ở cột "Lịch hẹn" của tab DangKy.
+  var l = ss.insertSheet('LichKham', 2);
+  l.getRange('A1').setFormula('=IFERROR(QUERY(DangKy!A1:N,"select A,C,E,F,G,L,K,M,N where L is not null order by L",1),"Chưa có lịch hẹn nào")');
+  l.setFrozenRows(1);
+  [100, 200, 120, 180, 120, 150, 150, 140, 240].forEach(function (w, i) { l.setColumnWidth(i + 1, w); });
+  l.getRange('F2:F').setNumberFormat('dd/mm/yyyy hh:mm');
+  l.getRange('A1:I1').setFontWeight('bold').setBackground('#1E3A2A').setFontColor('#FFFFFF');
+
+  // Báo cáo tuyển sinh: phễu, đăng ký theo ngày, theo nơi + nguồn.
+  var b = ss.insertSheet('BaoCao', 3);
+  b.getRange('A1:B1').setValues([['Phễu tuyển sinh', 'Số người']]);
+  var f = [['Tổng đăng ký', '=COUNTA(DangKy!A2:A)'],
+    ['Đã hẹn khám trở đi', '=COUNTIF(DangKy!K2:K,"Đã hẹn khám")+COUNTIF(DangKy!K2:K,"Đã khám")+COUNTIF(DangKy!K2:K,"Đã vào học")'],
+    ['Đã khám trở đi', '=COUNTIF(DangKy!K2:K,"Đã khám")+COUNTIF(DangKy!K2:K,"Đã vào học")'],
+    ['Đã vào học', '=COUNTIF(DangKy!K2:K,"Đã vào học")']];
+  b.getRange(2, 1, f.length, 1).setValues(f.map(function (x) { return [x[0]]; }));
+  f.forEach(function (x, i) { b.getRange(i + 2, 2).setFormula(x[1]); });
+  b.getRange('C1').setValue('Tỉ lệ so với tổng');
+  for (var i = 2; i <= 5; i++) b.getRange(i, 3).setFormula('=IFERROR(B' + i + '/$B$2,0)').setNumberFormat('0%');
+
+  b.getRange('A7:B7').setValues([['Đăng ký 14 ngày gần nhất', 'Số người']]);
+  for (var d = 0; d < 14; d++) {
+    var r = 8 + d;
+    b.getRange(r, 1).setFormula('=TODAY()-' + (13 - d)).setNumberFormat('dd/mm/yyyy');
+    b.getRange(r, 2).setFormula('=COUNTIFS(DangKy!B2:B,">="&A' + r + ',DangKy!B2:B,"<"&A' + r + '+1)');
+  }
+
+  b.getRange('A23:C23').setValues([['Theo nơi sàng lọc', 'Đăng ký', 'Đã khám trở đi']]);
+  NOI.forEach(function (n, k) {
+    var r = 24 + k;
+    b.getRange(r, 1).setValue(n);
+    b.getRange(r, 2).setFormula('=COUNTIF(DangKy!G2:G,A' + r + ')');
+    b.getRange(r, 3).setFormula('=COUNTIFS(DangKy!G2:G,A' + r + ',DangKy!K2:K,"Đã khám")+COUNTIFS(DangKy!G2:G,A' + r + ',DangKy!K2:K,"Đã vào học")');
+  });
+  b.getRange('A28:C28').setValues([['Theo nguồn', 'Đăng ký', 'Đã vào học']]);
+  NGUON.forEach(function (n, k) {
+    var r = 29 + k;
+    b.getRange(r, 1).setValue(n);
+    b.getRange(r, 2).setFormula('=COUNTIF(DangKy!H2:H,A' + r + ')');
+    b.getRange(r, 3).setFormula('=COUNTIFS(DangKy!H2:H,A' + r + ',DangKy!K2:K,"Đã vào học")');
+  });
+  ['A1:C1', 'A7:B7', 'A23:C23', 'A28:C28'].forEach(function (a) {
+    b.getRange(a).setFontWeight('bold').setBackground('#1E3A2A').setFontColor('#FFFFFF');
+  });
+  b.setColumnWidth(1, 240); b.setColumnWidth(2, 110); b.setColumnWidth(3, 150);
 }
 
 /** Bỏ khoảng trắng thừa và chặn nội dung bị hiểu thành công thức. */
