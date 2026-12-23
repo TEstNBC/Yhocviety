@@ -200,12 +200,16 @@ const API_URL="https://script.google.com/macros/s/AKfycbzN1TNix6G1QEa-ct6LqbCSWJ
 // Nếu để trống, trang chạy chế độ "xem thử" (không lưu dữ liệu).
 
 const $=i=>document.getElementById(i);
-// Nút "Về trang chủ": chỉ hiện khi khách đến từ website (?src=website). Chỉ quay về 2 địa chỉ cố định, không lấy địa chỉ từ URL.
-(function(){var h=location.hostname,home=null;
-if(h==="localhost"||h==="127.0.0.1")home="http://localhost:8885/";
-else if(/(^|\.)yhocviety\.com$/.test(h))home="https://yhocviety.com/";
+// Nút "Về trang chủ": chỉ hiện khi khách đến từ website (?src=website).
+// Địa chỉ quay về chọn theo trang khách vừa rời đi (document.referrer), chỉ có 2 địa chỉ cố định, không lấy địa chỉ từ URL.
+// Lưu vào sessionStorage để vẫn đúng sau khi tải lại trang (lúc đó referrer có thể trống).
+(function(){var LOCAL="http://localhost:8885/",LIVE="https://yhocviety.com/",home=null,K="vyHome";
 var from=(new URLSearchParams(location.search).get("src")||"").toLowerCase()==="website";
-if(home&&from)["back-top","back-done"].forEach(function(i){var a=document.getElementById(i);a.href=home;a.classList.add("on")})})();
+try{home=sessionStorage.getItem(K)}catch(e){}
+if(home!==LOCAL&&home!==LIVE)home=null;
+if(from&&!home){var o="";try{o=new URL(document.referrer).origin}catch(e){}
+home=(o==="http://localhost:8885")?LOCAL:LIVE;try{sessionStorage.setItem(K,home)}catch(e){}}
+if(from&&home)["back-top","back-done"].forEach(function(i){var a=document.getElementById(i);a.href=home;a.classList.add("on")})})();
 // Nguồn khách đến, lấy từ đường link: ?src=standee. Giá trị lạ sẽ được Code.gs đổi thành "khac".
 const nguon=(new URLSearchParams(location.search).get("src")||"website").toLowerCase().slice(0,20);
 const toForm=()=>{$("box").scrollIntoView({block:"start"});if(!$("form").hidden)$("ten").focus({preventScroll:true})};
