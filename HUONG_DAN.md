@@ -1,11 +1,11 @@
 # Hướng dẫn đưa landing page "Khóa 15 ngày ổn định đường huyết" lên mạng
 
-Mô hình: **giao diện** nằm trên GitHub Pages (miễn phí), địa chỉ `https://daithaoduong.yhocviety.com`.
+Mô hình: **giao diện** nằm trên GitHub Pages (miễn phí), địa chỉ `https://khoa15ngay.yhocviety.com`.
 **Dữ liệu đăng ký** gửi về **Google Sheet** của mail chung qua Google Apps Script.
 Làm theo đúng thứ tự 3 phần. Phần A và B xong rồi mới sang C.
 
 ## Giả định đã dùng
-- Tên subdomain mặc định: `daithaoduong` (đổi được, xem mục "Đổi tên subdomain").
+- Tên subdomain đã chốt: `khoa15ngay` (đổi được, xem mục "Đổi tên subdomain").
 - Tên miền `yhocviety.com` quản lý tại Squarespace Domains. Không đụng vào A record, MX, TXT (mail Google Workspace).
 - Mail chung = tài khoản Google sở hữu Sheet. Dữ liệu có thông tin bệnh lý: chỉ chia sẻ cho người phụ trách.
 
@@ -40,29 +40,29 @@ Làm theo đúng thứ tự 3 phần. Phần A và B xong rồi mới sang C.
 ### C1. Bật GitHub Pages
 1. Vào https://github.com/TEstNBC/Yhocviety → **Settings → Pages**.
 2. **Source:** `Deploy from a branch`. **Branch:** chọn nhánh có chứa `index.html` (hiện là `claude/project-thread-881zof`, sau khi gộp thì chọn `main`), thư mục `/ (root)`. Bấm **Save**.
-3. Ô **Custom domain** sẽ tự điền `daithaoduong.yhocviety.com` (nhờ file `CNAME`). Nếu trống, tự gõ vào và Save.
+3. Ô **Custom domain** sẽ tự điền `khoa15ngay.yhocviety.com` (nhờ file `CNAME`). Nếu trống, tự gõ vào và Save.
 
 ### C2. Thêm 1 bản ghi CNAME ở Squarespace
 1. Đăng nhập Squarespace → **Domains** → bấm `yhocviety.com` → **DNS → DNS Settings**.
 2. Kéo xuống phần **Custom records** → **Add record**:
-   - **Host:** `daithaoduong`
+   - **Host:** `khoa15ngay`
    - **Type:** `CNAME`
    - **Data / Points to:** `testnbc.github.io`
 3. Bấm **Save**. **Không sửa/xóa** các dòng A, MX, TXT đang có.
 4. Chờ 10–60 phút (có thể tới vài giờ). Quay lại GitHub **Settings → Pages**: khi báo "DNS check successful" thì tick **Enforce HTTPS**.
 
 ### C3. Kiểm tra
-1. Mở `https://daithaoduong.yhocviety.com` bằng điện thoại, điền thử 1 đăng ký.
+1. Mở `https://khoa15ngay.yhocviety.com` bằng điện thoại, điền thử 1 đăng ký.
 2. Vào Google Sheet tab `DangKy`: phải có 1 dòng mới, cột Nguồn = `website`. Sau đó xóa dòng thử.
-3. Mở `https://daithaoduong.yhocviety.com/?src=standee`, đăng ký thử: cột Nguồn phải là `standee`.
+3. Mở `https://khoa15ngay.yhocviety.com/?src=standee`, đăng ký thử: cột Nguồn phải là `standee`.
 
 ## D. Tạo QR cho standee
-- Link QR: `https://daithaoduong.yhocviety.com/?src=standee`
+- Link QR: `https://khoa15ngay.yhocviety.com/?src=standee`
 - Các kênh khác: `?src=brochure`, `?src=slide`, `?src=facebook`, `?src=zalo`, `?src=quay`, `?src=phieu-giay`.
 - Tạo QR ở một trang tạo QR miễn phí, tải bản **SVG hoặc PNG lớn (từ 1000 px)** để in. Quét thử bằng 2 điện thoại khác hãng trước khi in.
 
 ## Đổi tên subdomain
-Sửa nội dung file `CNAME` (1 dòng) và cột **Host** ở bước C2 cho khớp, ví dụ `khoa15ngay`.
+Sửa nội dung file `CNAME` (1 dòng) và cột **Host** ở bước C2 cho khớp, ví dụ `daithaoduong`.
 
 ## Lỗi hay gặp
 | Hiện tượng | Nguyên nhân | Cách xử lý |
