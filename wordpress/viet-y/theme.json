@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "layout": { "contentSize": "760px", "wideSize": "1120px" },
+    "color": {
+      "palette": [
+        { "slug": "xanh-dam", "name": "Xanh đậm", "color": "#0B4F38" },
+        { "slug": "xanh-la", "name": "Xanh lá", "color": "#14804F" },
+        { "slug": "bac-ha", "name": "Xanh bạc hà", "color": "#48C58B" },
+        { "slug": "la-nhat", "name": "Xanh nhạt", "color": "#DDF6E8" },
+        { "slug": "vang", "name": "Vàng", "color": "#FBD768" },
+        { "slug": "chu", "name": "Màu chữ", "color": "#12332A" }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        { "slug": "he-thong", "name": "Hệ thống", "fontFamily": "\"Be Vietnam Pro\", Arial, sans-serif" }
+      ]
+    }
+  },
+  "styles": {
+    "color": { "background": "#ffffff", "text": "#12332A" },
+    "typography": { "fontFamily": "var(--wp--preset--font-family--he-thong)", "fontSize": "18px", "lineHeight": "1.55" },
+    "elements": {
+      "link": { "color": { "text": "#14804F" } },
+      "heading": { "color": { "text": "#0B4F38" } }
+    },
+    "spacing": { "blockGap": "0" }
+  },
+  "templateParts": [
+    { "name": "header", "title": "Đầu trang", "area": "header" },
+    { "name": "footer", "title": "Chân trang", "area": "footer" }
+  ]
+}
