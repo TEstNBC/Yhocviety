@@ -122,7 +122,7 @@ function dangKy(o) {
   } finally { khoa.releaseLock(); }
 }
 
-/* ===================== NHÂN VIÊN NHẬP LIỆU (phiếu giấy, đăng ký trực tiếp) =====================
+/* ===================== NHẬP LIỆU TRONG SHEET (dự phòng, dành cho quản lý) =====================
  * Chỉ mở được từ bên trong Google Sheet, nên chỉ người đã được mời vào Sheet mới nhập được.
  * Không có mật khẩu nào nằm trong code hay trong repo.
  * Dữ liệu đi qua cùng hàm dangKy nên cũng được lọc trùng và đánh mã VY-xxxx như khách tự đăng ký. */
@@ -224,6 +224,84 @@ function taoBaoCao_(ss) {
     b.getRange(a).setFontWeight('bold').setBackground('#1E3A2A').setFontColor('#FFFFFF');
   });
   b.setColumnWidth(1, 240); b.setColumnWidth(2, 110); b.setColumnWidth(3, 150);
+}
+
+/* ===================== GOOGLE FORM CHO NHÂN VIÊN (khuyên dùng) =====================
+ * Nhân viên chỉ cần mở LINK FORM, không cần quyền vào Google Sheet nên không thể lỡ tay xóa/sửa dữ liệu.
+ * Mỗi lần nhân viên bấm Gửi, hàm xuLyFormNhanVien chạy tự động: lọc trùng, đánh mã VY-xxxx,
+ * ghi vào tab DangKy (chung danh sách với khách tự đăng ký), cột Nguồn = phieu-giay hoặc quay.
+ * Chạy hàm taoFormNhanVien MỘT lần để tạo form. Xem link trong Nhật ký thực thi (hoặc tab FormNhanVien_Link). */
+
+var FORM_COT_KQ = 'Kết quả xử lý';
+
+function taoFormNhanVien() {
+  var ss = so_();
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('FORM_ID')) {
+    var cu = FormApp.openById(p.getProperty('FORM_ID'));
+    Logger.log('Form đã tạo từ trước. Link cho nhân viên: ' + cu.getPublishedUrl());
+    return cu.getPublishedUrl();
+  }
+  var f = FormApp.create('Việt Y – Nhập đăng ký tại bàn (nhân viên)');
+  f.setDescription('Dành cho nhân viên Việt Y nhập thông tin khách điền phiếu giấy hoặc đăng ký trực tiếp. ' +
+    'Kiểm tra kỹ họ tên, số điện thoại trước khi gửi. Khách đã đăng ký trước đó sẽ được hệ thống tự nhận ra, không bị trùng.');
+  f.setConfirmationMessage('Đã ghi nhận. Bấm "Gửi phản hồi khác" để nhập khách tiếp theo.');
+  f.setShowLinkToRespondAgain(true);
+  f.setAllowResponseEdits(false);
+  f.setCollectEmail(false);
+
+  f.addTextItem().setTitle('Tên nhân viên nhập').setRequired(true);
+  f.addTextItem().setTitle('Họ và tên khách').setRequired(true);
+  f.addTextItem().setTitle('Năm sinh (4 số)').setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextMatchesPattern('^(19|20)\\d{2}$').setHelpText('Điền 4 số, ví dụ 1958').build());
+  f.addTextItem().setTitle('Số điện thoại').setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextMatchesPattern('^(\\+?84|0)[0-9 .\\-]{8,12}$').setHelpText('Ví dụ 0912345678').build());
+  f.addListItem().setTitle('Tình trạng bệnh lý').setChoiceValues(TINH_TRANG).setRequired(true);
+  f.addListItem().setTitle('Nơi sàng lọc').setChoiceValues(NOI).setRequired(true);
+  f.addMultipleChoiceItem().setTitle('Khách đăng ký bằng cách nào').setChoiceValues(['Phiếu giấy', 'Đăng ký trực tiếp']).setRequired(true);
+  f.addCheckboxItem().setTitle('Xác nhận đồng ý')
+    .setChoiceValues(['Khách đã đồng ý cung cấp thông tin (kể cả tình trạng bệnh lý) cho Việt Y để sắp xếp lịch và tư vấn'])
+    .setRequired(true);
+
+  f.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  ScriptApp.newTrigger('xuLyFormNhanVien').forForm(f).onFormSubmit().create();
+  p.setProperty('FORM_ID', f.getId());
+
+  var l = ss.getSheetByName('FormNhanVien_Link') || ss.insertSheet('FormNhanVien_Link');
+  l.clear();
+  l.getRange('A1:B3').setValues([['Link form cho nhân viên', f.getPublishedUrl()], ['Link chỉnh sửa form (chỉ quản lý)', f.getEditUrl()], ['', 'Gửi link ở dòng 1 cho nhân viên. Không gửi link chỉnh sửa.']]);
+  l.setColumnWidth(1, 260); l.setColumnWidth(2, 600);
+  Logger.log('Link cho nhân viên: ' + f.getPublishedUrl());
+  return f.getPublishedUrl();
+}
+
+/** Chạy tự động mỗi khi nhân viên gửi form. */
+function xuLyFormNhanVien(e) {
+  var v = e.namedValues || {};
+  var lay = function (k) { return String((v[k] || [''])[0] || '').trim(); };
+  var cach = lay('Khách đăng ký bằng cách nào');
+  var quay = cach.indexOf('trực tiếp') >= 0;
+  var nv = lay('Tên nhân viên nhập');
+  var sdt = lay('Số điện thoại').replace(/\D/g, '');
+  if (sdt.indexOf('84') === 0 && sdt.length === 11) sdt = '0' + sdt.slice(2);
+  var kq;
+  try {
+    var r = dangKy({
+      ten: lay('Họ và tên khách'), nam: lay('Năm sinh (4 số)'), sdt: sdt,
+      tt: lay('Tình trạng bệnh lý'), noi: lay('Nơi sàng lọc'),
+      nguon: quay ? 'quay' : 'phieu-giay',
+      dongY: lay('Xác nhận đồng ý') ? 'Nhân viên xác nhận khách đã đồng ý khi nhập từ ' + (quay ? 'đăng ký trực tiếp' : 'phiếu giấy') : '',
+      ghi: 'Nhập bởi nhân viên (form): ' + nv
+    });
+    kq = r.ok ? (r.trung ? 'TRÙNG, đã có từ trước: ' : 'Đã lưu: ') + r.ma : 'LỖI: ' + r.loi;
+  } catch (err) { kq = 'LỖI: ' + err.message; }
+  try {
+    var sh = e.range.getSheet(), col = sh.getLastColumn() + 1;
+    var hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    var i = hdr.indexOf(FORM_COT_KQ);
+    if (i >= 0) col = i + 1; else sh.getRange(1, col).setValue(FORM_COT_KQ);
+    sh.getRange(e.range.getRow(), col).setValue(kq);
+  } catch (err2) { /* không ghi được kết quả thì thôi, dữ liệu đã nằm ở DangKy */ }
 }
 
 /** Bỏ khoảng trắng thừa và chặn nội dung bị hiểu thành công thức. */

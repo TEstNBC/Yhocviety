@@ -34,16 +34,23 @@ Làm theo đúng thứ tự 3 phần. Phần A và B xong rồi mới sang C.
 | Việc trong sơ đồ | Làm ở đâu |
 |---|---|
 | Khách tự đăng ký (QR, brochure, slide, Facebook, Zalo) | Tự chảy vào tab `DangKy`, có mã VY-xxxx, đã lọc trùng theo SĐT + năm sinh |
-| Khách điền phiếu giấy / đăng ký trực tiếp | Nhân viên mở Sheet → menu **Việt Y → Nhập đăng ký** → điền ở khung bên phải → **Lưu đăng ký**. Cũng được lọc trùng và đánh mã, cột Nguồn ghi `phieu-giay` hoặc `quay`, cột Ghi chú ghi người nhập |
+| Khách điền phiếu giấy / đăng ký trực tiếp | Nhân viên mở **link Google Form** (xem A3), điền, bấm Gửi. Form tự lọc trùng, đánh mã VY-xxxx, ghi vào cùng tab `DangKy`, cột Nguồn = `phieu-giay` hoặc `quay`, cột Ghi chú ghi tên nhân viên nhập. **Nhân viên không cần quyền vào Sheet.** |
 | Xác nhận đăng ký | Tab `DangKy`, cột **Trạng thái** (chọn trong danh sách). Nhân viên gọi khách rồi đổi trạng thái |
 | Quản lý lịch khám | Nhập ngày giờ hẹn vào cột **Lịch hẹn** của `DangKy`. Tab `LichKham` tự liệt kê khách có hẹn, xếp theo ngày |
 | Báo cáo tuyển sinh | Tab `BaoCao` (phễu đăng ký → hẹn khám → đã khám → vào học, đăng ký 14 ngày gần nhất, theo nơi, theo nguồn) và `TongHop` |
 | Theo dõi trạng thái học viên | Cột **Trạng thái** trong `DangKy`: Mới đăng ký → Đã gọi, chưa nghe máy → Đã hẹn khám → Đã khám → Đã vào học / Không tham gia |
 
-- Nhân viên nhập liệu cần được **mời vào Sheet với quyền Người chỉnh sửa (Editor)**. Người không được mời thì không mở được form nhập, và không có mật khẩu nào nằm trong code hay repo.
-- Lần đầu nhân viên bấm menu **Việt Y**, Google sẽ hỏi cấp quyền một lần (làm như bước A5).
+- Nhân viên nhập liệu **chỉ cần link form**, không cần được mời vào Sheet. Chỉ người quản lý được mời vào Sheet. Không có mật khẩu nào nằm trong code hay repo.
+- Menu **Việt Y → Nhập đăng ký** trong Sheet vẫn còn như đường dự phòng cho quản lý.
 - Chỉ nhập/sửa trong tab `DangKy`. Các tab `TongHop`, `LichKham`, `BaoCao` là công thức, đừng gõ đè.
 - Nếu menu **Việt Y** không hiện: vào Apps Script chạy hàm `onOpen` một lần, hoặc F5 trang Sheet.
+
+## A3. Tạo Google Form cho nhân viên (làm 1 lần)
+1. Trong Apps Script, ô chọn hàm chọn **`taoFormNhanVien`** → **Chạy (Run)**. Lần đầu Google hỏi thêm quyền Google Form: **Cho phép**.
+2. Quay lại Sheet, tab mới **`FormNhanVien_Link`**: dòng 1 là **link gửi cho nhân viên**. Dòng 2 là link chỉnh sửa form, chỉ quản lý giữ.
+3. Thử: mở link dòng 1, nhập 1 khách thử (ghi rõ tên "THU – xoa"), Gửi. Vào tab `DangKy` phải có dòng mới, cột Nguồn `phieu-giay`. Tab `Form Responses 1` có cột **Kết quả xử lý** cho biết "Đã lưu: VY-xxxx" hay "TRÙNG".
+4. Nếu form hỏi đăng nhập: do tài khoản Workspace đang giới hạn người trả lời trong tổ chức. Nhân viên dùng mail @yhocviety.com để mở, hoặc quản lý mở form → Cài đặt → bỏ giới hạn.
+5. Không xóa tab `Form Responses 1` (đó là nơi form ghi trước khi chuyển sang `DangKy`).
 
 ## B. Gắn link vào giao diện
 
