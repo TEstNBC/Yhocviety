@@ -264,8 +264,8 @@ function taoFormNhanVien() {
     .setRequired(true);
 
   f.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
-  ScriptApp.newTrigger('xuLyFormNhanVien').forForm(f).onFormSubmit().create();
   p.setProperty('FORM_ID', f.getId());
+  caiTrigger();
 
   var l = ss.getSheetByName('FormNhanVien_Link') || ss.insertSheet('FormNhanVien_Link');
   l.clear();
@@ -273,6 +273,14 @@ function taoFormNhanVien() {
   l.setColumnWidth(1, 260); l.setColumnWidth(2, 600);
   Logger.log('Link cho nhân viên: ' + f.getPublishedUrl());
   return f.getPublishedUrl();
+}
+
+/** Gắn trigger vào Sheet (không gắn vào Form) để nhận đủ dữ liệu từng câu trả lời. Chạy lại được nhiều lần. */
+function caiTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'xuLyFormNhanVien') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('xuLyFormNhanVien').forSpreadsheet(so_()).onFormSubmit().create();
 }
 
 /** Chạy tự động mỗi khi nhân viên gửi form. */
